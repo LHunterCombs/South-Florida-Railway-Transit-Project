@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brightline Competitor Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Simple toggle switch styles */
+        .switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #00a0e1; }
+        input:checked + .slider:before { transform: translateX(26px); }
+        .chart-container { height: 300px; }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-7xl mx-auto bg-white rounded-lg shadow-xl p-8">
+        
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">Brightline Competitor Dashboard</h1>
+            <div class="text-sm text-gray-500">Data Scraped: 2025-11-11</div>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div>
+                <label for="travel-date-select" class="block text-sm font-medium text-gray-700">Select Travel Date</label>
+                <select id="travel-date-select" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    
+                        <option value="2025-12-10">2025-12-10 (Peak Holiday)</option>
+                    
+                        <option value="2026-01-10">2026-01-10 (Off-Peak)</option>
+                    
+                        <option value="2026-02-10">2026-02-10 (Standard)</option>
+                    
+                </select>
+            </div>
+            <div>
+                <label for="route-select" class="block text-sm font-medium text-gray-700">Select Route</label>
+                <select id="route-select" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    
+                        <option value="Fort Lauderdale to West Palm Beach">Fort Lauderdale to West Palm Beach</option>
+                    
+                        <option value="Miami to Fort Lauderdale">Miami to Fort Lauderdale</option>
+                    
+                        <option value="Miami to Orlando">Miami to Orlando</option>
+                    
+                        <option value="Orlando to Fort Lauderdale">Orlando to Fort Lauderdale</option>
+                    
+                        <option value="Orlando to Miami">Orlando to Miami</option>
+                    
+                </select>
+            </div>
+        </div>
+
+        <!-- Scenario Modeling -->
+        <div class="bg-gray-50 p-6 rounded-lg mb-8">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Run "What-If" Scenario</h2>
+            <div class="flex flex-col md:flex-row md:items-center justify-between">
+                <div class="flex-1 mb-4 md:mb-0 md:mr-6">
+                    <label for="brightline-price" class="block text-sm font-medium text-gray-700">Brightline Ticket Price: <span id="brightline-price-label" class="font-bold text-blue-600">$79</span></label>
+                    <input id="brightline-price" type="range" min="19" max="299" value="79" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div class="flex items-center">
+                    <label for="include-travel-time" class="mr-3 text-sm font-medium text-gray-700">Include Total Travel Time?</label>
+                    <label class="switch">
+                        <input type="checkbox" id="include-travel-time">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Output -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Chart -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Price Comparison</h3>
+                <div class="chart-container">
+                    <canvas id="competitorChart"></canvas>
+                </div>
+            </div>
+            <!-- Insights Table -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Data Breakdown</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Competitor</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Travel Time</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="insights-table" class="bg-white divide-y divide-gray-200">
+                            <!-- JS will populate this -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- NEW: Revenue Chart -->
+            <div class="bg-white p-6 rounded-lg shadow lg:col-span-2">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">"What-If" Revenue Model</h3>
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600">Projected Market Volume for <span id="volume-date" class="font-bold"></span> on <span id="volume-route" class="font-bold"></span>: <span id="volume-total" class="font-bold text-lg text-blue-600">0</span> passengers</p>
+                </div>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Get Data from Python ---
+        const allData = {"2025-12-10": {"Fort Lauderdale to West Palm Beach": [{"base_volume": 500, "competitor": "Bus", "demand_multiplier": 1.5, "destination": "West Palm Beach", "notes": "Avg. price from config", "origin": "Fort Lauderdale", "price": "$19.99", "price_cleaned": 19.99, "projected_volume": 750.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~1.2h"}, {"base_volume": 500, "competitor": "Driving", "demand_multiplier": 1.5, "destination": "West Palm Beach", "notes": "Includes ~$20.00 parking", "origin": "Fort Lauderdale", "price": "$55.49", "price_cleaned": 55.49, "projected_volume": 750.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~1.2 hours"}, {"base_volume": 500, "competitor": "Rideshare", "demand_multiplier": 1.5, "destination": "West Palm Beach", "notes": "Off-peak estimate", "origin": "Fort Lauderdale", "price": "$108.31", "price_cleaned": 108.31, "projected_volume": 750.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~0.9 hours"}], "Miami to Fort Lauderdale": [{"base_volume": 800, "competitor": "Bus", "demand_multiplier": 1.5, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Miami", "price": "$14.99", "price_cleaned": 14.99, "projected_volume": 1200.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~1.0h"}, {"base_volume": 800, "competitor": "Driving", "demand_multiplier": 1.5, "destination": "Fort Lauderdale", "notes": "Includes ~$25.00 parking", "origin": "Miami", "price": "$47.26", "price_cleaned": 47.26, "projected_volume": 1200.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~0.8 hours"}, {"base_volume": 800, "competitor": "Rideshare", "demand_multiplier": 1.5, "destination": "Fort Lauderdale", "notes": "Off-peak estimate", "origin": "Miami", "price": "$65.94", "price_cleaned": 65.94, "projected_volume": 1200.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~0.6 hours"}], "Miami to Orlando": [{"base_volume": 1100, "competitor": "Flight", "demand_multiplier": 1.5, "destination": "Orlando", "notes": "Avg. price from config", "origin": "Miami", "price": "$129", "price_cleaned": 129.0, "projected_volume": 1650.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~1.1h"}, {"base_volume": 1100, "competitor": "Bus", "demand_multiplier": 1.5, "destination": "Orlando", "notes": "Avg. price from config", "origin": "Miami", "price": "$34.99", "price_cleaned": 34.99, "projected_volume": 1650.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~4.5h"}, {"base_volume": 1100, "competitor": "Driving", "demand_multiplier": 1.5, "destination": "Orlando", "notes": "Includes ~$20.00 parking", "origin": "Miami", "price": "$197.64", "price_cleaned": 197.64, "projected_volume": 1650.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~5.0 hours"}, {"base_volume": 1100, "competitor": "Rideshare", "demand_multiplier": 1.5, "destination": "Orlando", "notes": "Off-peak estimate", "origin": "Miami", "price": "$580.30", "price_cleaned": 580.3, "projected_volume": 1650.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~4.7 hours"}], "Orlando to Fort Lauderdale": [{"base_volume": 700, "competitor": "Flight", "demand_multiplier": 1.5, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Orlando", "price": "$119", "price_cleaned": 119.0, "projected_volume": 1050.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~1.0h"}, {"base_volume": 700, "competitor": "Bus", "demand_multiplier": 1.5, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Orlando", "price": "$32.99", "price_cleaned": 32.99, "projected_volume": 1050.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~4.2h"}, {"base_volume": 700, "competitor": "Driving", "demand_multiplier": 1.5, "destination": "Fort Lauderdale", "notes": "Includes ~$25.00 parking", "origin": "Orlando", "price": "$185.04", "price_cleaned": 185.04, "projected_volume": 1050.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~4.5 hours"}, {"base_volume": 700, "competitor": "Rideshare", "demand_multiplier": 1.5, "destination": "Fort Lauderdale", "notes": "Off-peak estimate", "origin": "Orlando", "price": "$523.89", "price_cleaned": 523.89, "projected_volume": 1050.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~4.2 hours"}], "Orlando to Miami": [{"base_volume": 1200, "competitor": "Flight", "demand_multiplier": 1.5, "destination": "Miami", "notes": "Avg. price from config", "origin": "Orlando", "price": "$129", "price_cleaned": 129.0, "projected_volume": 1800.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~1.1h"}, {"base_volume": 1200, "competitor": "Bus", "demand_multiplier": 1.5, "destination": "Miami", "notes": "Avg. price from config", "origin": "Orlando", "price": "$34.99", "price_cleaned": 34.99, "projected_volume": 1800.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~4.5h"}, {"base_volume": 1200, "competitor": "Driving", "demand_multiplier": 1.5, "destination": "Miami", "notes": "Includes ~$30.00 parking", "origin": "Orlando", "price": "$207.64", "price_cleaned": 207.64, "projected_volume": 1800.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~5.0 hours"}, {"base_volume": 1200, "competitor": "Rideshare", "demand_multiplier": 1.5, "destination": "Miami", "notes": "Off-peak estimate", "origin": "Orlando", "price": "$580.30", "price_cleaned": 580.3, "projected_volume": 1800.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2025-12-10", "travel_time": "~4.7 hours"}]}, "2026-01-10": {"Fort Lauderdale to West Palm Beach": [{"base_volume": 500, "competitor": "Bus", "demand_multiplier": 0.8, "destination": "West Palm Beach", "notes": "Avg. price from config", "origin": "Fort Lauderdale", "price": "$19.99", "price_cleaned": 19.99, "projected_volume": 400.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~1.2h"}, {"base_volume": 500, "competitor": "Driving", "demand_multiplier": 0.8, "destination": "West Palm Beach", "notes": "Includes ~$20.00 parking", "origin": "Fort Lauderdale", "price": "$55.49", "price_cleaned": 55.49, "projected_volume": 400.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~1.2 hours"}, {"base_volume": 500, "competitor": "Rideshare", "demand_multiplier": 0.8, "destination": "West Palm Beach", "notes": "Off-peak estimate", "origin": "Fort Lauderdale", "price": "$108.31", "price_cleaned": 108.31, "projected_volume": 400.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~0.9 hours"}], "Miami to Fort Lauderdale": [{"base_volume": 800, "competitor": "Bus", "demand_multiplier": 0.8, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Miami", "price": "$14.99", "price_cleaned": 14.99, "projected_volume": 640.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~1.0h"}, {"base_volume": 800, "competitor": "Driving", "demand_multiplier": 0.8, "destination": "Fort Lauderdale", "notes": "Includes ~$25.00 parking", "origin": "Miami", "price": "$47.26", "price_cleaned": 47.26, "projected_volume": 640.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~0.8 hours"}, {"base_volume": 800, "competitor": "Rideshare", "demand_multiplier": 0.8, "destination": "Fort Lauderdale", "notes": "Off-peak estimate", "origin": "Miami", "price": "$65.94", "price_cleaned": 65.94, "projected_volume": 640.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~0.6 hours"}], "Miami to Orlando": [{"base_volume": 1100, "competitor": "Flight", "demand_multiplier": 0.8, "destination": "Orlando", "notes": "Avg. price from config", "origin": "Miami", "price": "$129", "price_cleaned": 129.0, "projected_volume": 880.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~1.1h"}, {"base_volume": 1100, "competitor": "Bus", "demand_multiplier": 0.8, "destination": "Orlando", "notes": "Avg. price from config", "origin": "Miami", "price": "$34.99", "price_cleaned": 34.99, "projected_volume": 880.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~4.5h"}, {"base_volume": 1100, "competitor": "Driving", "demand_multiplier": 0.8, "destination": "Orlando", "notes": "Includes ~$20.00 parking", "origin": "Miami", "price": "$197.64", "price_cleaned": 197.64, "projected_volume": 880.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~5.0 hours"}, {"base_volume": 1100, "competitor": "Rideshare", "demand_multiplier": 0.8, "destination": "Orlando", "notes": "Off-peak estimate", "origin": "Miami", "price": "$580.30", "price_cleaned": 580.3, "projected_volume": 880.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~4.7 hours"}], "Orlando to Fort Lauderdale": [{"base_volume": 700, "competitor": "Flight", "demand_multiplier": 0.8, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Orlando", "price": "$119", "price_cleaned": 119.0, "projected_volume": 560.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~1.0h"}, {"base_volume": 700, "competitor": "Bus", "demand_multiplier": 0.8, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Orlando", "price": "$32.99", "price_cleaned": 32.99, "projected_volume": 560.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~4.2h"}, {"base_volume": 700, "competitor": "Driving", "demand_multiplier": 0.8, "destination": "Fort Lauderdale", "notes": "Includes ~$25.00 parking", "origin": "Orlando", "price": "$185.04", "price_cleaned": 185.04, "projected_volume": 560.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~4.5 hours"}, {"base_volume": 700, "competitor": "Rideshare", "demand_multiplier": 0.8, "destination": "Fort Lauderdale", "notes": "Off-peak estimate", "origin": "Orlando", "price": "$523.89", "price_cleaned": 523.89, "projected_volume": 560.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~4.2 hours"}], "Orlando to Miami": [{"base_volume": 1200, "competitor": "Flight", "demand_multiplier": 0.8, "destination": "Miami", "notes": "Avg. price from config", "origin": "Orlando", "price": "$129", "price_cleaned": 129.0, "projected_volume": 960.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~1.1h"}, {"base_volume": 1200, "competitor": "Bus", "demand_multiplier": 0.8, "destination": "Miami", "notes": "Avg. price from config", "origin": "Orlando", "price": "$34.99", "price_cleaned": 34.99, "projected_volume": 960.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~4.5h"}, {"base_volume": 1200, "competitor": "Driving", "demand_multiplier": 0.8, "destination": "Miami", "notes": "Includes ~$30.00 parking", "origin": "Orlando", "price": "$207.64", "price_cleaned": 207.64, "projected_volume": 960.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~5.0 hours"}, {"base_volume": 1200, "competitor": "Rideshare", "demand_multiplier": 0.8, "destination": "Miami", "notes": "Off-peak estimate", "origin": "Orlando", "price": "$580.30", "price_cleaned": 580.3, "projected_volume": 960.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-01-10", "travel_time": "~4.7 hours"}]}, "2026-02-10": {"Fort Lauderdale to West Palm Beach": [{"base_volume": 500, "competitor": "Bus", "demand_multiplier": 1.0, "destination": "West Palm Beach", "notes": "Avg. price from config", "origin": "Fort Lauderdale", "price": "$19.99", "price_cleaned": 19.99, "projected_volume": 500.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~1.2h"}, {"base_volume": 500, "competitor": "Driving", "demand_multiplier": 1.0, "destination": "West Palm Beach", "notes": "Includes ~$20.00 parking", "origin": "Fort Lauderdale", "price": "$55.49", "price_cleaned": 55.49, "projected_volume": 500.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~1.2 hours"}, {"base_volume": 500, "competitor": "Rideshare", "demand_multiplier": 1.0, "destination": "West Palm Beach", "notes": "Off-peak estimate", "origin": "Fort Lauderdale", "price": "$108.31", "price_cleaned": 108.31, "projected_volume": 500.0, "route_str": "Fort Lauderdale to West Palm Beach", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~0.9 hours"}], "Miami to Fort Lauderdale": [{"base_volume": 800, "competitor": "Bus", "demand_multiplier": 1.0, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Miami", "price": "$14.99", "price_cleaned": 14.99, "projected_volume": 800.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~1.0h"}, {"base_volume": 800, "competitor": "Driving", "demand_multiplier": 1.0, "destination": "Fort Lauderdale", "notes": "Includes ~$25.00 parking", "origin": "Miami", "price": "$47.26", "price_cleaned": 47.26, "projected_volume": 800.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~0.8 hours"}, {"base_volume": 800, "competitor": "Rideshare", "demand_multiplier": 1.0, "destination": "Fort Lauderdale", "notes": "Off-peak estimate", "origin": "Miami", "price": "$65.94", "price_cleaned": 65.94, "projected_volume": 800.0, "route_str": "Miami to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~0.6 hours"}], "Miami to Orlando": [{"base_volume": 1100, "competitor": "Flight", "demand_multiplier": 1.0, "destination": "Orlando", "notes": "Avg. price from config", "origin": "Miami", "price": "$129", "price_cleaned": 129.0, "projected_volume": 1100.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~1.1h"}, {"base_volume": 1100, "competitor": "Bus", "demand_multiplier": 1.0, "destination": "Orlando", "notes": "Avg. price from config", "origin": "Miami", "price": "$34.99", "price_cleaned": 34.99, "projected_volume": 1100.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~4.5h"}, {"base_volume": 1100, "competitor": "Driving", "demand_multiplier": 1.0, "destination": "Orlando", "notes": "Includes ~$20.00 parking", "origin": "Miami", "price": "$197.64", "price_cleaned": 197.64, "projected_volume": 1100.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~5.0 hours"}, {"base_volume": 1100, "competitor": "Rideshare", "demand_multiplier": 1.0, "destination": "Orlando", "notes": "Off-peak estimate", "origin": "Miami", "price": "$580.30", "price_cleaned": 580.3, "projected_volume": 1100.0, "route_str": "Miami to Orlando", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~4.7 hours"}], "Orlando to Fort Lauderdale": [{"base_volume": 700, "competitor": "Flight", "demand_multiplier": 1.0, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Orlando", "price": "$119", "price_cleaned": 119.0, "projected_volume": 700.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~1.0h"}, {"base_volume": 700, "competitor": "Bus", "demand_multiplier": 1.0, "destination": "Fort Lauderdale", "notes": "Avg. price from config", "origin": "Orlando", "price": "$32.99", "price_cleaned": 32.99, "projected_volume": 700.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~4.2h"}, {"base_volume": 700, "competitor": "Driving", "demand_multiplier": 1.0, "destination": "Fort Lauderdale", "notes": "Includes ~$25.00 parking", "origin": "Orlando", "price": "$185.04", "price_cleaned": 185.04, "projected_volume": 700.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~4.5 hours"}, {"base_volume": 700, "competitor": "Rideshare", "demand_multiplier": 1.0, "destination": "Fort Lauderdale", "notes": "Off-peak estimate", "origin": "Orlando", "price": "$523.89", "price_cleaned": 523.89, "projected_volume": 700.0, "route_str": "Orlando to Fort Lauderdale", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~4.2 hours"}], "Orlando to Miami": [{"base_volume": 1200, "competitor": "Flight", "demand_multiplier": 1.0, "destination": "Miami", "notes": "Avg. price from config", "origin": "Orlando", "price": "$129", "price_cleaned": 129.0, "projected_volume": 1200.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~1.1h"}, {"base_volume": 1200, "competitor": "Bus", "demand_multiplier": 1.0, "destination": "Miami", "notes": "Avg. price from config", "origin": "Orlando", "price": "$34.99", "price_cleaned": 34.99, "projected_volume": 1200.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~4.5h"}, {"base_volume": 1200, "competitor": "Driving", "demand_multiplier": 1.0, "destination": "Miami", "notes": "Includes ~$30.00 parking", "origin": "Orlando", "price": "$207.64", "price_cleaned": 207.64, "projected_volume": 1200.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~5.0 hours"}, {"base_volume": 1200, "competitor": "Rideshare", "demand_multiplier": 1.0, "destination": "Miami", "notes": "Off-peak estimate", "origin": "Orlando", "price": "$580.30", "price_cleaned": 580.3, "projected_volume": 1200.0, "route_str": "Orlando to Miami", "scrape_date": "2025-11-11", "travel_date": "2026-02-10", "travel_time": "~4.7 hours"}]}};
+        const brightlineBaseTime = 3.0; // Base 3-hour travel time for Brightline
+        const brightlineShortHaulTime = 0.75; // 45 min for short routes
+        const valueOfTime = 25; // $25/hr value of time
+
+        // --- 2. Get HTML Elements ---
+        const dateSelect = document.getElementById('travel-date-select');
+        const routeSelect = document.getElementById('route-select');
+        const priceSlider = document.getElementById('brightline-price');
+        const priceLabel = document.getElementById('brightline-price-label');
+        const timeToggle = document.getElementById('include-travel-time');
+        const tableBody = document.getElementById('insights-table');
+        const volumeDate = document.getElementById('volume-date');
+        const volumeRoute = document.getElementById('volume-route');
+        const volumeTotal = document.getElementById('volume-total');
+        
+        // --- 3. Chart Setup ---
+        const ctxPrice = document.getElementById('competitorChart').getContext('2d');
+        let priceChart = new Chart(ctxPrice, {
+            type: 'bar',
+            data: { labels: [], datasets: [{ label: 'Cost (USD)', data: [], backgroundColor: ['#00a0e1', '#00b140', '#f37021', '#fa0019', '#ffc000'] }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `$${ctx.parsed.y.toFixed(2)}` } } }, scales: { y: { beginAtZero: true, ticks: { callback: (val) => '$' + val } } } }
+        });
+
+        const ctxRevenue = document.getElementById('revenueChart').getContext('2d');
+        let revenueChart = new Chart(ctxRevenue, {
+            type: 'bar',
+            data: { labels: [], datasets: [{ label: 'Projected Revenue (USD)', data: [], backgroundColor: ['#00a0e1', '#00b140', '#f37021', '#fa0019', '#ffc000'] }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `$${ctx.parsed.y.toFixed(0)}` } } }, scales: { y: { beginAtZero: true, ticks: { callback: (val) => '$' + val } } } }
+        });
+
+        // --- 4. Main Update Function ---
+        function updateDashboard() {
+            const selectedDate = dateSelect.value;
+            const selectedRoute = routeSelect.value;
+            const brightlinePrice = parseFloat(priceSlider.value);
+            const includeTime = timeToggle.checked;
+            
+            const routeData = allData[selectedDate][selectedRoute];
+            const marketVolume = routeData[0].projected_volume; // Get volume from first item
+            
+            let priceLabels = [];
+            let priceData = [];
+            let revenueLabels = [];
+            let revenueData = [];
+            let tableHtml = '';
+
+            // Add Brightline Scenario Data
+            const isLongHaul = selectedRoute.includes('Orlando');
+            const brightlineTime = isLongHaul ? brightlineBaseTime : brightlineShortHaulTime;
+            const brightlineValue = includeTime ? (brightlinePrice + (brightlineTime * valueOfTime)) : brightlinePrice;
+            
+            priceLabels.push('Brightline (Scenario)');
+            priceData.push(brightlineValue);
+            
+            tableHtml += `
+                <tr class="bg-blue-50">
+                    <td class="px-4 py-3 font-bold text-blue-600">Brightline (Scenario)</td>
+                    <td class="px-4 py-3 font-bold text-blue-600">$${brightlinePrice.toFixed(2)}</td>
+                    <td class="px-4 py-3 font-medium">~${brightlineTime.toFixed(1)} hours</td>
+                    <td class="px-4 py-3 text-sm">Your "What-If" price</td>
+                </tr>
+            `;
+
+            // Prep for Revenue Model
+            let competitorValues = [];
+            
+            // Add Competitor Data
+            routeData.forEach(item => {
+                priceLabels.push(item.competitor);
+                revenueLabels.push(item.competitor);
+                
+                let price = item.price_cleaned;
+                let time = parseFloat(item.travel_time.replace('~', '').split(' ')[0]) || 0;
+                
+                let value = includeTime ? (price + (time * valueOfTime)) : price;
+                competitorValues.push({ name: item.competitor, value: value });
+                
+                priceData.push(value);
+                
+                tableHtml += `
+                    <tr>
+                        <td class="px-4 py-3 font-medium">${item.competitor}</td>
+                        <td class="px-4 py-3">${item.price}</td>
+                        <td class="px-4 py-3">${item.travel_time}</td>
+                        <td class="px-4 py-3 text-sm">${item.notes}</td>
+                    </tr>
+                `;
+            });
+
+            // --- NEW: Revenue Calculation (Simple "Share of Wallet" Model) ---
+            let totalValue = brightlineValue;
+            competitorValues.forEach(c => { totalValue += c.value; });
+            
+            // Brightline's "value-based" market share (lower value = higher share)
+            const brightlineShare = (1 - (brightlineValue / totalValue)) / (competitorValues.length);
+            const brightlineRevenue = marketVolume * brightlineShare * brightlinePrice;
+            
+            revenueLabels.unshift('Brightline (Scenario)');
+            revenueData.unshift(brightlineRevenue);
+            
+            competitorValues.forEach(c => {
+                let share = (1 - (c.value / totalValue)) / (competitorValues.length);
+                let price = routeData.find(item => item.competitor === c.name).price_cleaned;
+                let revenue = marketVolume * share * price;
+                revenueData.push(revenue);
+            });
+            // --- End Revenue Calculation ---
+            
+            // Update Price Chart
+            priceChart.data.labels = priceLabels;
+            priceChart.data.datasets[0].data = priceData;
+            priceChart.options.plugins.title = {
+                display: true,
+                text: includeTime ? 'Total Value Comparison (Price + Value of Time)' : 'Direct Price Comparison',
+                font: { size: 16 }
+            };
+            priceChart.update();
+            
+            // Update Revenue Chart
+            revenueChart.data.labels = revenueLabels;
+            revenueChart.data.datasets[0].data = revenueData;
+            revenueChart.options.plugins.title = {
+                display: true,
+                text: 'Projected Revenue (Based on Price & Time Value)',
+                font: { size: 16 }
+            };
+            revenueChart.update();
+
+            // Update Table
+            tableBody.innerHTML = tableHtml;
+            
+            // Update Slider Label
+            priceLabel.textContent = '$' + brightlinePrice;
+            
+            // Update Volume Info
+            volumeDate.textContent = dateSelect.options[dateSelect.selectedIndex].text;
+            volumeRoute.textContent = selectedRoute;
+            volumeTotal.textContent = marketVolume.toLocaleString();
+        }
+
+        // --- 5. Event Listeners ---
+        dateSelect.addEventListener('change', updateDashboard);
+        routeSelect.addEventListener('change', updateDashboard);
+        priceSlider.addEventListener('input', updateDashboard);
+        timeToggle.addEventListener('change', updateDashboard);
+
+        // --- 6. Initial Load ---
+        updateDashboard();
+        
+    </script>
+</body>
+</html>
+    

@@ -1,0 +1,88 @@
+{
+  "routes": [
+    {
+      "origin": "Orlando",
+      "destination": "Miami",
+      "base_daily_volume": 1200,
+      "distance_miles": 235,
+      "avg_flight_price": "$129",
+      "avg_flight_time": "~1.1h",
+      "avg_bus_price": "$34.99",
+      "avg_bus_time": "~4.5h"
+    },
+    {
+      "origin": "Miami",
+      "destination": "Fort Lauderdale",
+      "base_daily_volume": 800,
+      "distance_miles": 28,
+      "avg_flight_price": "N/A",
+      "avg_flight_time": "N/A",
+      "avg_bus_price": "$14.99",
+      "avg_bus_time": "~1.0h"
+    },
+    {
+      "origin": "Fort Lauderdale",
+      "destination": "West Palm Beach",
+      "base_daily_volume": 500,
+      "distance_miles": 47,
+      "avg_flight_price": "N/A",
+      "avg_flight_time": "N/A",
+      "avg_bus_price": "$19.99",
+      "avg_bus_time": "~1.2h"
+    },
+    {
+      "origin": "Miami",
+      "destination": "Orlando",
+      "base_daily_volume": 1100,
+      "distance_miles": 235,
+      "avg_flight_price": "$129",
+      "avg_flight_time": "~1.1h",
+      "avg_bus_price": "$34.99",
+      "avg_bus_time": "~4.5h"
+    },
+    {
+      "origin": "Orlando",
+      "destination": "Fort Lauderdale",
+      "base_daily_volume": 700,
+      "distance_miles": 212,
+      "avg_flight_price": "$119",
+      "avg_flight_time": "~1.0h",
+      "avg_bus_price": "$32.99",
+      "avg_bus_time": "~4.2h"
+    }
+  ],
+  "travel_dates": [
+    {
+      "date": "2025-12-10",
+      "label": "Peak Holiday",
+      "projected_demand_multiplier": 1.5
+    },
+    {
+      "date": "2026-01-10",
+      "label": "Off-Peak",
+      "projected_demand_multiplier": 0.8
+    },
+    {
+      "date": "2026-02-10",
+      "label": "Standard",
+      "projected_demand_multiplier": 1.0
+    }
+  ],
+  "cost_parameters": {
+    "irs_mileage_rate": 0.67,
+    "miami_parking_avg": 30.00,
+    "fort_lauderdale_parking_avg": 25.00,
+    "orlando_parking_avg": 20.00,
+    "west_palm_beach_parking_avg": 20.00,
+    "uber_base_fare": 3.50,
+    "uber_per_mile_rate": 1.75,
+    "uber_per_minute_rate": 0.40,
+    "tolls_orl_mia": 20.19,
+    "tolls_mia_orl": 20.19,
+    "tolls_mia_for": 3.50,
+    "tolls_for_mia": 3.50,
+    "tolls_for_wes": 4.00,
+    "tolls_wes_for": 4.00,
+    "tolls_orl_for": 18.00
+  }
+}
